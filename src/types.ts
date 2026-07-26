@@ -166,6 +166,40 @@ export const CryptoAssetSchema = z.object({
 });
 export type CryptoAsset = z.infer<typeof CryptoAssetSchema>;
 
+/**
+ * `GET /private/v1/account/margin` — the leverage (レバレッジ) account's cash
+ * position. Distinct from `getAssets`, which returns per-coin spot balances and
+ * carries no equity or margin figures at all.
+ *
+ * Field notes, from live responses on 2026-07-26:
+ * - `actualProfitLoss` is the account's total valuation, not a P/L, despite the
+ *   name. It is the figure to size against; `profitLoss` is the unrealised one.
+ * - `marginRatio` is ABSENT while no position is open — GMO omits it rather
+ *   than sending 0 or null, presumably to avoid dividing by a zero margin. It
+ *   is therefore optional here; a required field would parse fine in every test
+ *   and then throw on the first live position.
+ * - `marginCallStatus` and `cryptoShortfallStatus` are left as plain strings.
+ *   Modelling them as an enum means an unrecognised value fails the whole
+ *   payload, and this response is what a kill switch reads: losing the balance
+ *   because a status string is new is worse than not recognising the status.
+ *   Callers should treat anything other than `NORMAL` as degraded.
+ * - unknown keys pass through: GMO has added fields here without notice.
+ */
+export const CryptoAccountMarginSchema = z
+  .object({
+    actualProfitLoss: z.string(),
+    availableAmount: z.string(),
+    availableAmountForSpot: z.string().optional(),
+    margin: z.string(),
+    marginCallStatus: z.string(),
+    marginRatio: z.string().optional(),
+    profitLoss: z.string(),
+    transferableAmount: z.string().optional(),
+    cryptoShortfallStatus: z.string().optional(),
+  })
+  .passthrough();
+export type CryptoAccountMargin = z.infer<typeof CryptoAccountMarginSchema>;
+
 export const CryptoOpenPositionSchema = z.object({
   symbol: z.string(),
   sumSize: z.string(),

@@ -254,6 +254,18 @@ export class CryptoPrivateRestClient extends BaseRestClient {
     });
   }
 
+  /**
+   * Leverage account margin: equity, available amount, margin call status.
+   *
+   * `getAssets` does not cover this — it returns spot coin balances, so a
+   * leverage strategy sizing off it has no equity figure to work with.
+   */
+  getMargin() {
+    return this._request<T.CryptoAccountMargin>('GET', `${V}/account/margin`, {
+      schema: T.CryptoAccountMarginSchema,
+    });
+  }
+
   getOpenPositions(q?: { symbol?: string } & T.PaginationOptions) {
     const opts: any = { schema: z.array(T.CryptoOpenPositionSchema) };
     if (q) opts.qs = normalizeCryptoQuery(q);
