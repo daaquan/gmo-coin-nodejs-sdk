@@ -64,14 +64,27 @@ export class PublicRestClient {
     }
   }
 
+  /**
+   * GMO's public `/v1/ticker` answers with an ARRAY on both venues, with or
+   * without `?symbol=` — a single-symbol request returns a one-element array,
+   * not the object the endpoint's shape suggests. Parsing it as an object
+   * fails with a ZodError, so the array is unwrapped here for every venue.
+   */
   async getTicker(symbol: string): Promise<T.Result<T.Ticker>> {
     const cacheKey = `ticker:${symbol}`;
-    const cached = this.cache.get<T.Result<T.Ticker>>(cacheKey);
-    if (cached) return cached;
+    const cached = this.cache.get<T.Ticker>(cacheKey);
+    if (cached) return { success: true, data: cached };
 
-    const result = await this._get<T.Ticker>(`${V}/ticker`, { symbol }, T.TickerSchema);
-    if (result.success) this.cache.set(cacheKey, result.data, TICKER_CACHE_TTL_MS);
-    return result;
+    const result = await this._get<T.Ticker[]>(`${V}/ticker`, { symbol }, z.array(T.TickerSchema));
+    if (!result.success) return result as T.Result<T.Ticker>;
+
+    const match = result.data.find((t) => t.symbol === symbol);
+    if (!match) {
+      return { success: false, error: new Error(`Ticker not found for symbol: ${symbol}`) };
+    }
+
+    this.cache.set(cacheKey, match, TICKER_CACHE_TTL_MS);
+    return { success: true, data: match };
   }
 
   async getAllTickers(): Promise<T.Result<T.Ticker[]>> {
@@ -123,31 +136,6 @@ export class FxPublicRestClient extends PublicRestClient {
 
   getSupportedSymbols(): string[] {
     return [...T.FxSymbols];
-  }
-
-  /**
-   * FX API /v1/ticker returns an array even when ?symbol= is specified.
-   * Override to parse as array and extract the matching entry.
-   */
-  async getTicker(symbol: string): Promise<T.Result<T.Ticker>> {
-    const cacheKey = `ticker:${symbol}`;
-    const cached = this.cache.get<T.Ticker>(cacheKey);
-    if (cached) return { success: true, data: cached };
-
-    const result = await this._get<T.Ticker[]>(
-      `${V}/ticker`,
-      { symbol },
-      z.array(T.TickerSchema),
-    );
-    if (!result.success) return result as T.Result<T.Ticker>;
-
-    const match = result.data.find((t) => t.symbol === symbol);
-    if (!match) {
-      return { success: false, error: new Error(`Ticker not found for symbol: ${symbol}`) };
-    }
-
-    this.cache.set(cacheKey, match, TICKER_CACHE_TTL_MS);
-    return { success: true, data: match };
   }
 }
 

@@ -403,17 +403,23 @@ describe('Public API Caching', () => {
 
   describe('Crypto Client Caching', () => {
     it('should cache ticker results', async () => {
+      // The venue answers /v1/ticker with an ARRAY on both venues, even for a
+      // single ?symbol=. This mock used to be an object, which locked in both
+      // the array-parse failure and the cache returning a bare Ticker where a
+      // Result was expected.
       const mockResp = {
         status: 0,
-        data: {
-          symbol: 'BTC',
-          bid: '50000',
-          ask: '50100',
-          high: '51000',
-          low: '49000',
-          volume: '1000',
-          timestamp: '2024-01-01T00:00:00Z',
-        },
+        data: [
+          {
+            symbol: 'BTC',
+            bid: '50000',
+            ask: '50100',
+            high: '51000',
+            low: '49000',
+            volume: '1000',
+            timestamp: '2024-01-01T00:00:00Z',
+          },
+        ],
         responsetime: '2024-01-01T00:00:00Z',
       };
 
@@ -428,10 +434,10 @@ describe('Public API Caching', () => {
       expect(result1.data.symbol).toBe('BTC');
       expect((global.fetch as any).mock.calls).toHaveLength(1);
 
-      // Second call should use cache (returns cached data directly, not wrapped in Result)
+      // Second call is served from cache and stays a Result.
       const result2 = await cryptoClient.getTicker('BTC');
       expect((global.fetch as any).mock.calls).toHaveLength(1);
-      expect(result2).toStrictEqual(result1.data);
+      expect(result2).toStrictEqual(result1);
     });
 
     it('should cache orderbook results', async () => {

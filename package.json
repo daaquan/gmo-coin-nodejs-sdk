@@ -1,6 +1,6 @@
 {
   "name": "gmo-coin-sdk",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "GMO Coin Private API SDK for Forex and Cryptocurrency (Node.js/TypeScript)",
   "type": "module",
   "main": "dist/src/index.js",
