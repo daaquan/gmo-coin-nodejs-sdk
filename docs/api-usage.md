@@ -163,9 +163,13 @@ console.log('Positions:', positions.data);
 // Get all positions
 const allPositions = await fx.getOpenPositions({});
 
-// Get position summary
+// Get position summary — an array; the SDK normalizes GMO's three field-name
+// variants (size/price, sumSize/avgPrice, sumPositionSize/averagePositionRate)
+// down to `size` and `price`.
 const summary = await fx.getPositionSummary({ symbol: 'USD_JPY' });
-console.log('Average price:', summary.data.avgPrice);
+if (summary.success && summary.data[0]) {
+  console.log('Average price:', summary.data[0].price);
+}
 
 // Close a position
 const closeResult = await fx.closeOrder({
@@ -327,18 +331,33 @@ const modOco = await crypto.changeOcoOrder({
 
 ### Positions
 
+Both list endpoints return `{ list, pagination }` on the wire — or a bare `{}`
+when there is nothing to report — and the SDK unwraps that for you, so `.data`
+is always an array. An empty array means a flat account; a failed `Result`
+means the call failed. Do not conflate the two: treating failure as "no
+positions" hides a broker or parse error behind an empty table.
+
 ```typescript
-// Get open positions
-const positions = await crypto.getOpenPositions({ symbol: 'BTC' });
+// Get open positions — one row per position
+const positions = await crypto.getOpenPositions({ symbol: 'BTC_JPY' });
+if (positions.success) {
+  for (const p of positions.data) {
+    // positionId, side, size, price (entry rate), lossGain, leverage,
+    // losscutPrice, orderdSize (amount already under a close order)
+    console.log(p.positionId, p.side, p.size, '@', p.price);
+  }
+}
 
-// Get position summary
-const summary = await crypto.getPositionSummary({ symbol: 'BTC' });
+// Get position summary — positions collapsed per symbol+side.
+// Note the different field names: sumPositionQuantity / averagePositionRate.
+const summary = await crypto.getPositionSummary({ symbol: 'BTC_JPY' });
+if (summary.success && summary.data[0]) {
+  console.log('Average price:', summary.data[0].averagePositionRate);
+}
 
-// Close a position
-const close = await crypto.closePosition({
-  symbol: 'BTC',
-  size: '0.1'
-});
+// Close a position — positional args, and the close side is derived from the
+// open position's side when omitted.
+const close = await crypto.closePosition('BTC_JPY', '0.1');
 ```
 
 ### Executions
