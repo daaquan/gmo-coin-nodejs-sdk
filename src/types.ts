@@ -200,27 +200,94 @@ export const CryptoAccountMarginSchema = z
   .passthrough();
 export type CryptoAccountMargin = z.infer<typeof CryptoAccountMarginSchema>;
 
-export const CryptoOpenPositionSchema = z.object({
-  symbol: z.string(),
-  sumSize: z.string(),
-  avgPrice: z.string(),
-  sumPrice: z.string(),
-  side: SideSchema.optional(),
-});
+/**
+ * `data` on the crypto leverage list endpoints, in every shape GMO sends it.
+ *
+ * `openPositions` / `activeOrders` / `positionSummary` answer
+ * `{ list, pagination }` when there is something to report and a bare `{}` when
+ * there is not (verified against a live leverage account 2026-08-06). The
+ * endpoints were typed as a bare array here, so every call failed validation
+ * with `data: expected array, received object` — including one holding an open
+ * position, which is indistinguishable from a flat account to any caller that
+ * treats a failed Result as "nothing".
+ *
+ * The array branch is kept because it costs nothing and GMO has changed this
+ * envelope before.
+ */
+export function cryptoListEnvelope<S extends z.ZodTypeAny>(row: S) {
+  return z
+    .union([z.array(row), z.object({ list: z.array(row).optional() })])
+    .transform((value) => (Array.isArray(value) ? value : (value.list ?? [])));
+}
+
+/** GMO sends the crypto order ids as JSON numbers; FX sends strings. */
+const IdSchema = z.union([z.string(), z.number()]).transform(String);
+
+/**
+ * `GET /private/v1/openPositions` — one row per open leverage position.
+ *
+ * Field notes, from a live response on 2026-08-06:
+ * - The previous shape here (`sumSize` / `avgPrice` / `sumPrice`) belongs to
+ *   `positionSummary`, not this endpoint. Those three were required, so a real
+ *   position never parsed. See {@link CryptoPositionSummarySchema}.
+ * - `price` is the position's entry rate, `size` its quantity. `orderdSize`
+ *   (GMO's spelling, not a typo here) is the amount already under a close order.
+ * - Everything but the identity fields is optional and unknown keys pass
+ *   through: this response is read by position reconciliation, and losing the
+ *   whole list because GMO added a field is worse than not knowing the field.
+ */
+export const CryptoOpenPositionSchema = z
+  .object({
+    positionId: z.number(),
+    symbol: z.string(),
+    side: SideSchema,
+    size: z.string(),
+    orderdSize: z.string().optional(),
+    price: z.string(),
+    lossGain: z.string().optional(),
+    leverage: z.string().optional(),
+    losscutPrice: z.string().optional(),
+    timestamp: z.string().optional(),
+  })
+  .passthrough();
 export type CryptoOpenPosition = z.infer<typeof CryptoOpenPositionSchema>;
 
-export const CryptoActiveOrderSchema = z.object({
-  rootOrderId: z.string(),
-  orderId: z.string(),
-  symbol: z.string(),
-  side: SideSchema,
-  executionType: ExecTypeSchema,
-  size: z.string(),
-  price: z.string().optional(),
-  losscutPrice: z.string().optional(),
-  status: z.enum(['WAITING', 'ORDERED', 'EXECUTED', 'EXPIRED']),
-  timestamp: z.string(),
-});
+/**
+ * `GET /private/v1/positionSummary` — positions collapsed per symbol+side.
+ *
+ * Distinct field names from both `openPositions` and the FX venue
+ * (`sumPositionQuantity` / `averagePositionRate`), verified live 2026-08-06.
+ */
+export const CryptoPositionSummarySchema = z
+  .object({
+    symbol: z.string(),
+    side: SideSchema,
+    sumPositionQuantity: z.string(),
+    sumOrderQuantity: z.string().optional(),
+    averagePositionRate: z.string(),
+    positionLossGain: z.string().optional(),
+  })
+  .passthrough();
+export type CryptoPositionSummary = z.infer<typeof CryptoPositionSummarySchema>;
+
+export const CryptoActiveOrderSchema = z
+  .object({
+    rootOrderId: IdSchema,
+    orderId: IdSchema,
+    symbol: z.string(),
+    side: SideSchema,
+    executionType: ExecTypeSchema,
+    size: z.string(),
+    executedSize: z.string().optional(),
+    price: z.string().optional(),
+    losscutPrice: z.string().optional(),
+    // Plain string, not an enum: GMO documents WAITING / ORDERED / MODIFYING
+    // here and has added values before. An unrecognised status must not reject
+    // the whole order list.
+    status: z.string(),
+    timestamp: z.string(),
+  })
+  .passthrough();
 export type CryptoActiveOrder = z.infer<typeof CryptoActiveOrderSchema>;
 
 // ====== PUBLIC DATA SCHEMAS ======

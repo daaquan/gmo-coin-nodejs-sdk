@@ -266,14 +266,17 @@ export class CryptoPrivateRestClient extends BaseRestClient {
     });
   }
 
+  // The three list endpoints below answer { list, pagination } — or a bare {}
+  // when there is nothing to report — so they go through cryptoListEnvelope
+  // rather than a bare z.array(). See the helper's note in types.ts.
   getOpenPositions(q?: { symbol?: string } & T.PaginationOptions) {
-    const opts: any = { schema: z.array(T.CryptoOpenPositionSchema) };
+    const opts: any = { schema: T.cryptoListEnvelope(T.CryptoOpenPositionSchema) };
     if (q) opts.qs = normalizeCryptoQuery(q);
     return this._request<T.CryptoOpenPosition[]>('GET', `${V}/openPositions`, opts);
   }
 
   getActiveOrders(q?: { symbol?: string } & T.PaginationOptions) {
-    const opts: any = { schema: z.array(T.CryptoActiveOrderSchema) };
+    const opts: any = { schema: T.cryptoListEnvelope(T.CryptoActiveOrderSchema) };
     if (q) opts.qs = normalizeCryptoQuery(q);
     return this._request<T.CryptoActiveOrder[]>('GET', `${V}/activeOrders`, opts);
   }
@@ -297,9 +300,9 @@ export class CryptoPrivateRestClient extends BaseRestClient {
   }
 
   getPositionSummary(q?: { symbol?: string }) {
-    const opts: any = {};
+    const opts: any = { schema: T.cryptoListEnvelope(T.CryptoPositionSummarySchema) };
     if (q) opts.qs = q;
-    return this._request<any[]>('GET', `${V}/positionSummary`, opts);
+    return this._request<T.CryptoPositionSummary[]>('GET', `${V}/positionSummary`, opts);
   }
 
   placeOrder(body: unknown) {
@@ -366,8 +369,10 @@ export class CryptoPrivateRestClient extends BaseRestClient {
     if (!closeSide) {
       const resp = await this.getOpenPositions({ symbol });
       if (!resp.success || !resp.data[0]) throw new Error(`No open position for ${symbol}`);
-      const currentSize = parseFloat(resp.data[0].sumSize);
-      closeSide = currentSize > 0 ? 'SELL' : 'BUY';
+      // The close order takes the opposite side. Inferring it from the size's
+      // sign (the previous approach) always answered SELL — GMO reports crypto
+      // position sizes unsigned, so a short was closed with another SELL.
+      closeSide = resp.data[0].side === 'BUY' ? 'SELL' : 'BUY';
     }
     return this.placeOrder({ symbol, side: closeSide, executionType: 'MARKET', size, timeInForce: 'FAK' });
   }
