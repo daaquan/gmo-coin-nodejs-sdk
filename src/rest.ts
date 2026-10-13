@@ -266,6 +266,20 @@ export class CryptoPrivateRestClient extends BaseRestClient {
     });
   }
 
+  /**
+   * Leverage fee and fee-refund history, one row per business day × symbol ×
+   * fee type. `fromDate`/`toDate` are business days as `YYYYMMDD`, at most 7
+   * apart; a further page is fetched with `pagination.cursor` and the same
+   * dates. Requires the API key's permission for this endpoint (ERR-5012
+   * without it). See `CryptoExchangeFeeHistorySchema` for the field notes.
+   */
+  getExchangeFeeHistory(q: { fromDate: string; toDate?: string; count?: number; cursor?: string }) {
+    return this._request<T.CryptoExchangeFeeHistory>('GET', `${V}/account/exchangeFee/history`, {
+      qs: q,
+      schema: T.CryptoExchangeFeeHistorySchema,
+    });
+  }
+
   // The three list endpoints below answer { list, pagination } — or a bare {}
   // when there is nothing to report — so they go through cryptoListEnvelope
   // rather than a bare z.array(). See the helper's note in types.ts.

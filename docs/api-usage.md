@@ -213,6 +213,17 @@ const crypto = new CryptoPrivateRestClient(
 // Get account assets
 const assets = await crypto.getAssets();
 console.log('Holdings:', assets.data);
+
+// Leverage fee (0.04%/day per position held across 06:00 JST) and fee refunds.
+// Business days as YYYYMMDD, at most 7 apart; page with the returned cursor.
+// The leverage fee never appears on an execution — this is its only source.
+const fees = await crypto.getExchangeFeeHistory({ fromDate: '20261006', toDate: '20261012' });
+if (fees.success) {
+  for (const row of fees.data.list) {
+    console.log(row.deliveryDate, row.symbol, row.feeType, row.deliveryAmount); // negative = charged
+  }
+  console.log('final through', fees.data.lastFinalizedDate, 'next page', fees.data.pagination?.cursor);
+}
 ```
 
 ### Order Management

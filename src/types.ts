@@ -201,6 +201,43 @@ export const CryptoAccountMarginSchema = z
 export type CryptoAccountMargin = z.infer<typeof CryptoAccountMarginSchema>;
 
 /**
+ * `GET /private/v1/account/exchangeFee/history` (added by GMO 2026-08-29) — the
+ * leverage fee (0.04%/day on each position held across 06:00 JST) and the
+ * fee-rounding refunds. One row per business day × symbol × fee type, newest
+ * first. The only API source for the leverage fee: it never appears on an
+ * execution, so a P/L read off `lossGain` alone omits it.
+ *
+ * Field notes, from the docs (a key without this endpoint's permission gets
+ * ERR-5012, so no live payload has been seen yet):
+ * - `deliveryAmount` is signed JPY: negative when charged, positive on a refund.
+ * - `deliveryDate` is the business day (06:00 JST to 05:59 the next day).
+ * - `lastFinalizedDate` is absent until the account's first daily run; rows up
+ *   to it are final. No row is created for a day with no position, so `list`
+ *   defaults to empty rather than being required.
+ * - `feeType` (`LEVERAGE_FEE` / `LEVERAGE_FEE_REFUND` / `SPOT_FEE_REFUND`) is a
+ *   plain string, for the same reason as `marginCallStatus` above.
+ */
+export const CryptoExchangeFeeSchema = z
+  .object({
+    symbol: z.string(),
+    feeType: z.string(),
+    deliveryDate: z.string(),
+    deliveryDatetime: z.string(),
+    deliveryAmount: z.string(),
+  })
+  .passthrough();
+export type CryptoExchangeFee = z.infer<typeof CryptoExchangeFeeSchema>;
+
+export const CryptoExchangeFeeHistorySchema = z
+  .object({
+    list: z.array(CryptoExchangeFeeSchema).default([]),
+    pagination: z.object({ cursor: z.string().optional() }).passthrough().optional(),
+    lastFinalizedDate: z.string().optional(),
+  })
+  .passthrough();
+export type CryptoExchangeFeeHistory = z.infer<typeof CryptoExchangeFeeHistorySchema>;
+
+/**
  * `data` on the crypto leverage list endpoints, in every shape GMO sends it.
  *
  * `openPositions` / `activeOrders` / `positionSummary` answer
