@@ -164,12 +164,16 @@ export class FxPrivateRestClient extends BaseRestClient {
     return { success: true, data, status: res.status, responsetime: res.responsetime } as T.Result<T.FxActiveOrder[]>;
   }
 
+  // Both answer { list } (empty: { list: [] }), not the bare array; the
+  // envelope helper is the crypto one because the shape is the same there.
   getExecutions(q: { executionId: string }) {
-    return this._request<T.FxExecution[]>('GET', `${V}/executions`, { qs: q });
+    const schema = T.cryptoListEnvelope(T.FxExecutionSchema);
+    return this._request<T.FxExecution[]>('GET', `${V}/executions`, { qs: q, schema });
   }
 
   getLatestExecutions(q: { symbol: string; count?: string }) {
-    return this._request<T.FxExecution[]>('GET', `${V}/latestExecutions`, { qs: q });
+    const schema = T.cryptoListEnvelope(T.FxExecutionSchema);
+    return this._request<T.FxExecution[]>('GET', `${V}/latestExecutions`, { qs: q, schema });
   }
 
   async getOpenPositions(q?: { symbol?: string } & T.PaginationOptions) {
@@ -280,7 +284,7 @@ export class CryptoPrivateRestClient extends BaseRestClient {
     });
   }
 
-  // The three list endpoints below answer { list, pagination } — or a bare {}
+  // The list endpoints below (bar getOrders) answer { list, pagination } — or a bare {}
   // when there is nothing to report — so they go through cryptoListEnvelope
   // rather than a bare z.array(). See the helper's note in types.ts.
   getOpenPositions(q?: { symbol?: string } & T.PaginationOptions) {
@@ -302,15 +306,15 @@ export class CryptoPrivateRestClient extends BaseRestClient {
   }
 
   getExecutions(q?: Record<string, string | number | undefined>) {
-    const opts: any = {};
+    const opts: any = { schema: T.cryptoListEnvelope(T.CryptoExecutionSchema) };
     if (q) opts.qs = normalizeCryptoQuery(q);
-    return this._request<any[]>('GET', `${V}/executions`, opts);
+    return this._request<T.CryptoExecution[]>('GET', `${V}/executions`, opts);
   }
 
   getLatestExecutions(q?: Record<string, string | number | undefined>) {
-    const opts: any = {};
+    const opts: any = { schema: T.cryptoListEnvelope(T.CryptoExecutionSchema) };
     if (q) opts.qs = normalizeCryptoQuery(q);
-    return this._request<any[]>('GET', `${V}/latestExecutions`, opts);
+    return this._request<T.CryptoExecution[]>('GET', `${V}/latestExecutions`, opts);
   }
 
   getPositionSummary(q?: { symbol?: string }) {

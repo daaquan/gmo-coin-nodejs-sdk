@@ -67,8 +67,8 @@ describe('CryptoPrivateRestClient Integration Tests', () => {
             orderId: '67890',
             symbol: 'BTC',
             side: 'BUY' as const,
-            executedPrice: '44500.00',
-            executedSize: '0.1',
+            price: '44500.00',
+            size: '0.1',
             timestamp: '2025-01-01T00:01:10.000Z',
           },
         ],
@@ -112,7 +112,7 @@ describe('CryptoPrivateRestClient Integration Tests', () => {
 
       const executions = await client.getExecutions();
       expect(executions.data).toHaveLength(1);
-      expect(executions.data[0].executedSize).toBe('0.1');
+      expect(executions.data[0].size).toBe('0.1');
     });
 
     it('should execute a complete limit order workflow', async () => {
@@ -253,8 +253,8 @@ describe('CryptoPrivateRestClient Integration Tests', () => {
             orderId: '67892',
             symbol: 'SOL',
             side: 'BUY' as const,
-            executedPrice: '100.00',
-            executedSize: '5.0', // Only 5 out of 10 filled
+            price: '100.00',
+            size: '5.0', // Only 5 out of 10 filled
             timestamp: '2025-01-01T02:01:00.000Z',
           },
         ],
@@ -291,7 +291,7 @@ describe('CryptoPrivateRestClient Integration Tests', () => {
       });
 
       const executions = await client.getExecutions({ orderId: '67892' });
-      expect(executions.data[0].executedSize).toBe('5.0');
+      expect(executions.data[0].size).toBe('5.0');
 
       const cancel = await client.cancelOrder('12348');
       expect(cancel.status).toBe(0);

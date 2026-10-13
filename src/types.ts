@@ -100,15 +100,40 @@ export const FxActiveOrderSchema = z.object({
 });
 export type FxActiveOrder = z.infer<typeof FxActiveOrderSchema>;
 
-export const FxExecutionSchema = z.object({
-  executionId: z.string(),
-  orderId: z.string(),
-  symbol: z.string(),
-  side: SideSchema,
-  price: z.string(),
-  size: z.string(),
-  timestamp: z.string(),
-});
+/**
+ * One fill from `/v1/executions` or `/v1/latestExecutions`, on either venue.
+ *
+ * Verified against live responses 2026-10-13:
+ * - The ids are JSON **numbers** on both venues (the old FX schema said
+ *   string). They are passed through as sent — not stringified — because
+ *   callers have only ever seen the raw values.
+ * - `lossGain` / `fee` / `settleType` / `positionId` are on every real row but
+ *   optional here, and unknown keys pass through: a fill reader that drops the
+ *   whole list because GMO added a field loses realized PnL silently.
+ */
+const ExecutionIdSchema = z.union([z.string(), z.number()]);
+export const CryptoExecutionSchema = z
+  .object({
+    executionId: ExecutionIdSchema,
+    orderId: ExecutionIdSchema,
+    positionId: ExecutionIdSchema.optional(),
+    symbol: z.string(),
+    side: SideSchema,
+    settleType: z.string().optional(),
+    size: z.string(),
+    price: z.string(),
+    lossGain: z.string().optional(),
+    fee: z.string().optional(),
+    timestamp: z.string(),
+  })
+  .passthrough();
+export type CryptoExecution = z.infer<typeof CryptoExecutionSchema>;
+
+/** Forex fills also carry the settled cash (`amount`) and swap; crypto fills do not. */
+export const FxExecutionSchema = CryptoExecutionSchema.extend({
+  amount: z.string().optional(),
+  settledSwap: z.string().optional(),
+}).passthrough();
 export type FxExecution = z.infer<typeof FxExecutionSchema>;
 
 // FX position summary shape differs between endpoints/accounts.

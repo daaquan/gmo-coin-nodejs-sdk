@@ -194,6 +194,10 @@ const latestExec = await fx.getLatestExecutions({
 console.log('Recent fills:', latestExec.data);
 ```
 
+`data` is the fill array itself — the client unwraps GMO's `{ list }` envelope, and an
+untraded symbol reads as `[]`. `executionId` / `orderId` / `positionId` arrive as JSON
+numbers; forex fills also carry `amount` (settled cash) and `settledSwap`.
+
 ## REST API - Cryptocurrency
 
 ### Initialization
@@ -385,6 +389,10 @@ const latest = await crypto.getLatestExecutions({
   pageSize: '20'
 });
 ```
+
+Same unwrapped array as forex (a symbol never traded answers a bare `{}`, read as `[]`).
+Crypto fills carry no `amount`: realized P/L is `lossGain - fee`, and `fee` is positive
+when paid. The 0.04%/day leverage fee is on no fill at all — see `getExchangeFeeHistory`.
 
 ## Public Market Data APIs
 
