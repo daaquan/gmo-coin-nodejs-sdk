@@ -25,7 +25,7 @@ export const SizeSchema = z.string().regex(/^\d+(\.\d+)?$/, 'Invalid size format
 /**
  * API Response Envelope
  */
-export const ApiEnvelopeSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
+export const ApiEnvelopeSchema = <T extends z.ZodType>(dataSchema: T) =>
   z.object({
     status: z.number(), // 0 = success
     data: dataSchema,
@@ -126,14 +126,14 @@ export const CryptoExecutionSchema = z
     fee: z.string().optional(),
     timestamp: z.string(),
   })
-  .passthrough();
+  .loose();
 export type CryptoExecution = z.infer<typeof CryptoExecutionSchema>;
 
 /** Forex fills also carry the settled cash (`amount`) and swap; crypto fills do not. */
 export const FxExecutionSchema = CryptoExecutionSchema.extend({
   amount: z.string().optional(),
   settledSwap: z.string().optional(),
-}).passthrough();
+}).loose();
 export type FxExecution = z.infer<typeof FxExecutionSchema>;
 
 // FX position summary shape differs between endpoints/accounts.
@@ -222,7 +222,7 @@ export const CryptoAccountMarginSchema = z
     transferableAmount: z.string().optional(),
     cryptoShortfallStatus: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 export type CryptoAccountMargin = z.infer<typeof CryptoAccountMarginSchema>;
 
 /**
@@ -250,16 +250,16 @@ export const CryptoExchangeFeeSchema = z
     deliveryDatetime: z.string(),
     deliveryAmount: z.string(),
   })
-  .passthrough();
+  .loose();
 export type CryptoExchangeFee = z.infer<typeof CryptoExchangeFeeSchema>;
 
 export const CryptoExchangeFeeHistorySchema = z
   .object({
     list: z.array(CryptoExchangeFeeSchema).default([]),
-    pagination: z.object({ cursor: z.string().optional() }).passthrough().optional(),
+    pagination: z.object({ cursor: z.string().optional() }).loose().optional(),
     lastFinalizedDate: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 export type CryptoExchangeFeeHistory = z.infer<typeof CryptoExchangeFeeHistorySchema>;
 
 /**
@@ -276,7 +276,7 @@ export type CryptoExchangeFeeHistory = z.infer<typeof CryptoExchangeFeeHistorySc
  * The array branch is kept because it costs nothing and GMO has changed this
  * envelope before.
  */
-export function cryptoListEnvelope<S extends z.ZodTypeAny>(row: S) {
+export function cryptoListEnvelope<S extends z.ZodType>(row: S) {
   return z
     .union([z.array(row), z.object({ list: z.array(row).optional() })])
     .transform((value) => (Array.isArray(value) ? value : (value.list ?? [])));
@@ -311,7 +311,7 @@ export const CryptoOpenPositionSchema = z
     losscutPrice: z.string().optional(),
     timestamp: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 export type CryptoOpenPosition = z.infer<typeof CryptoOpenPositionSchema>;
 
 /**
@@ -329,7 +329,7 @@ export const CryptoPositionSummarySchema = z
     averagePositionRate: z.string(),
     positionLossGain: z.string().optional(),
   })
-  .passthrough();
+  .loose();
 export type CryptoPositionSummary = z.infer<typeof CryptoPositionSummarySchema>;
 
 export const CryptoActiveOrderSchema = z
@@ -349,7 +349,7 @@ export const CryptoActiveOrderSchema = z
     status: z.string(),
     timestamp: z.string(),
   })
-  .passthrough();
+  .loose();
 export type CryptoActiveOrder = z.infer<typeof CryptoActiveOrderSchema>;
 
 // ====== PUBLIC DATA SCHEMAS ======

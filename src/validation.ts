@@ -72,19 +72,19 @@ export const FxIfdOrderReqSchema = z
     secondPrice: T.PriceSchema.optional(),
     secondStopPrice: T.PriceSchema.optional(),
   })
-  .passthrough()
+  .loose()
   .superRefine((data, ctx) => {
     if (data.firstExecutionType === 'LIMIT' && !data.firstPrice) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['firstPrice'], message: 'Missing firstPrice' });
+      ctx.addIssue({ code: 'custom', path: ['firstPrice'], message: 'Missing firstPrice' });
     }
     if (data.firstExecutionType === 'STOP' && !data.firstStopPrice) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['firstStopPrice'], message: 'Missing firstStopPrice' });
+      ctx.addIssue({ code: 'custom', path: ['firstStopPrice'], message: 'Missing firstStopPrice' });
     }
     if (data.secondExecutionType === 'LIMIT' && !data.secondPrice) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['secondPrice'], message: 'Missing secondPrice' });
+      ctx.addIssue({ code: 'custom', path: ['secondPrice'], message: 'Missing secondPrice' });
     }
     if (data.secondExecutionType === 'STOP' && !data.secondStopPrice) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['secondStopPrice'], message: 'Missing secondStopPrice' });
+      ctx.addIssue({ code: 'custom', path: ['secondStopPrice'], message: 'Missing secondStopPrice' });
     }
   });
 export const FxCloseOrderReqSchema = z
@@ -100,7 +100,7 @@ export const FxCloseOrderReqSchema = z
       size: T.SizeSchema,
     })).min(1),
   })
-  .passthrough();
+  .loose();
 const CryptoOrderSymbolSchema = z.union([T.CryptoSymbolSchema, T.CryptoTradingSymbolSchema]);
 
 export const CryptoOrderReqSchema = z
@@ -113,18 +113,18 @@ export const CryptoOrderReqSchema = z
     losscutPrice: T.PriceSchema.optional(),
     timeInForce: z.enum(['FAS', 'FAK', 'FOK', 'SOK']).optional(),
   })
-  .passthrough()
+  .loose()
   .superRefine((data, ctx) => {
     if (data.executionType === 'LIMIT' && !data.price) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['price'],
         message: 'Missing required price field: LIMIT orders require price field',
       });
     }
     if (data.executionType === 'STOP' && !data.losscutPrice) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['losscutPrice'],
         message: 'Missing required losscutPrice field: STOP orders require losscutPrice field',
       });
@@ -151,7 +151,7 @@ export const KlinesRequestSchema = z.object({
 
 // ====== VALIDATION FUNCTIONS ======
 
-export function validate<T>(schema: z.ZodSchema<T>, data: unknown): T.Result<T> {
+export function validate<T>(schema: z.ZodType<T>, data: unknown): T.Result<T> {
   const result = schema.safeParse(data);
   if (result.success) return { success: true, data: result.data };
   return { success: false, error: result.error };

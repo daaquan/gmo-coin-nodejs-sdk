@@ -67,7 +67,7 @@ abstract class BaseRestClient {
     options: {
       qs?: Record<string, string | number | undefined>;
       body?: unknown;
-      schema?: z.ZodSchema<any>;
+      schema?: z.ZodType<any>;
     } = {},
   ): Promise<T.Result<TResp>> {
     const { qs, body, schema } = options;

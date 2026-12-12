@@ -40,7 +40,7 @@ export function handleResult<T>(reply: FastifyReply, result: Result<T>) {
     return reply.status(400).send({
       status: 1,
       error: 'Validation Error',
-      details: error.errors,
+      details: error.issues,
     });
   }
 

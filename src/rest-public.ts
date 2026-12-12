@@ -33,7 +33,7 @@ export class PublicRestClient {
   protected async _get<TResp>(
     path: string,
     qs?: Record<string, string | undefined>,
-    schema?: z.ZodSchema<any>,
+    schema?: z.ZodType<any>,
   ): Promise<T.Result<TResp>> {
     await getGate.wait();
     const url = new URL(this.baseUrl + path);

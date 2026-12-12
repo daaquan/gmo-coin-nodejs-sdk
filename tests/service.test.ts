@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import Fastify from 'fastify';
-import { globalErrorHandler, createErrorResponse } from '../service/lib/errorHandler.js';
+import { z } from 'zod';
+import { globalErrorHandler, createErrorResponse, handleResult } from '../service/lib/errorHandler.js';
 import { mapGmoError } from '../service/lib/errors.js';
 import { registerAccountRoutes } from '../service/routes/account.js';
 
@@ -59,6 +60,21 @@ describe('errorHandler', () => {
     it('should handle non-Error objects', () => {
       const result = mapGmoError({ message: 'Test' });
       expect(result).toBeDefined();
+    });
+  });
+
+  describe('handleResult', () => {
+    it('should return 400 with the zod issues as details for a validation error', () => {
+      const reply = { status: vi.fn().mockReturnThis(), send: vi.fn().mockReturnThis() };
+      const parsed = z.object({ symbol: z.string() }).safeParse({});
+      if (parsed.success) throw new Error('expected a parse failure');
+
+      handleResult(reply as unknown as FastifyReply, { success: false, error: parsed.error });
+
+      expect(reply.status).toHaveBeenCalledWith(400);
+      const response = reply.send.mock.calls[0][0];
+      expect(response.details).toEqual(parsed.error.issues);
+      expect(response.details[0].path).toEqual(['symbol']);
     });
   });
 
